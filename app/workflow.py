@@ -27,11 +27,15 @@ def criteria(c, uid):
     return db.first(c, db.prefs, db.prefs.c.user_id == uid)["criteria"]
 
 
-def rank(c, uid):
+def rank(c, uid, source=None):
     p = profile(c, uid)
     fs = allfacts(c, uid)
     pref = criteria(c, uid)
-    for j in db.rows(c, db.jobs, db.jobs.c.user_id == uid):
+    scope = db.jobs.c.user_id == uid
+    if source is not None:
+        board_jobs = select(db.origins.c.job_id).where(db.origins.c.user_id == uid, db.origins.c.source == source)
+        scope &= db.jobs.c.id.in_(board_jobs)
+    for j in db.rows(c, db.jobs, scope):
         analysis = match(j, p if p["verified"] else {}, fs, pref)
         old = db.first(c, db.matches, db.matches.c.job_id == j["id"])
         values = dict(score=analysis["score"], analysis=analysis)

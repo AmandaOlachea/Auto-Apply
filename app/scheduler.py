@@ -7,22 +7,82 @@ from . import db, discovery
 from .workflow import rank, lock_user
 
 
-STARTER_BOARDS = (("greenhouse", "duolingo"), ("greenhouse", "cockroachlabs"),
-                  ("ashby", "linear"), ("lever", "palantir"))
+STARTER_BOARDS = (
+    ("ashby", "neon"),
+    ("ashby", "mux"),
+    ("greenhouse", "udemy"),
+    ("ashby", "clerk"),
+    ("greenhouse", "calendly"),
+    ("greenhouse", "khanacademy"),
+    ("greenhouse", "netlify"),
+    ("greenhouse", "airtable"),
+    ("ashby", "railway"),
+    ("ashby", "zapier"),
+    ("ashby", "posthog"),
+    ("greenhouse", "cockroachlabs"),
+    ("ashby", "resend"),
+    ("greenhouse", "codepath"),
+    ("greenhouse", "squarespace"),
+    ("greenhouse", "betterment"),
+    ("greenhouse", "flatironhealth"),
+    ("ashby", "linear"),
+    ("ashby", "webflow"),
+    ("greenhouse", "launchdarkly"),
+    ("greenhouse", "coursera"),
+    ("greenhouse", "newrelic"),
+    ("ashby", "render"),
+    ("greenhouse", "datacamp"),
+    ("ashby", "sentry"),
+    ("greenhouse", "mixpanel"),
+    ("lever", "includedhealth"),
+    ("ashby", "docker"),
+    ("greenhouse", "pagerduty"),
+    ("greenhouse", "fastly"),
+    ("greenhouse", "dropbox"),
+    ("ashby", "modal"),
+    ("greenhouse", "duolingo"),
+    ("greenhouse", "recordedfuture"),
+    ("ashby", "vanta"),
+    ("ashby", "1password"),
+    ("ashby", "supabase"),
+    ("greenhouse", "vercel"),
+    ("ashby", "cursor"),
+    ("greenhouse", "justworks"),
+    ("ashby", "langchain"),
+    ("lever", "spotify"),
+    ("greenhouse", "asana"),
+    ("ashby", "elevenlabs"),
+    ("greenhouse", "twilio"),
+    ("greenhouse", "intercom"),
+    ("greenhouse", "grafanalabs"),
+    ("ashby", "plaid"),
+    ("greenhouse", "robinhood"),
+    ("ashby", "notion"),
+    ("ashby", "ramp"),
+    ("greenhouse", "fivetran"),
+    ("greenhouse", "affirm"),
+    ("greenhouse", "gitlab"),
+    ("lever", "zoox"),
+    ("greenhouse", "sentinellabs"),
+    ("greenhouse", "toast"),
+    ("lever", "palantir"),
+)
 
 
 def preload_boards():
     with db.transaction() as c:
-        for kind, board in STARTER_BOARDS:
-            present = select(db.sources.c.user_id).where(
-                db.sources.c.kind == kind, db.sources.c.board == board)
-            owners = c.scalars(select(db.users.c.id).where(
-                db.users.c.demo == False, ~db.users.c.id.in_(present))).all()
-            for uid in sorted(owners):
-                lock_user(c, uid)
-                if not c.scalar(present.where(db.sources.c.user_id == uid)):
+        owners = c.scalars(select(db.users.c.id).where(db.users.c.demo == False).order_by(db.users.c.id)).all()
+        for uid in owners:
+            query = select(db.sources.c.kind, db.sources.c.board).where(db.sources.c.user_id == uid)
+            if set(STARTER_BOARDS).issubset(set(c.execute(query))):
+                continue
+            lock_user(c, uid)
+            existing = set(c.execute(query))
+            start = time.time()
+            for index, (kind, board) in enumerate(STARTER_BOARDS):
+                if (kind, board) not in existing:
                     db.insert(c, db.sources, user_id=uid, kind=kind, board=board,
-                              interval_minutes=1440, next_run=time.time(), enabled=True)
+                              interval_minutes=1440, next_run=start + index * 5, enabled=True)
 
 
 def cycle():
@@ -61,7 +121,7 @@ def cycle():
                     row["kind"] + ":" + row["board"],
                     refresh=True,
                 )
-                rank(c, row["user_id"])
+                rank(c, row["user_id"], source=row["kind"] + ":" + row["board"])
         except Exception as exc:
             with db.transaction() as c:
                 db.insert(
@@ -231,9 +291,12 @@ def deliver_notification():
 
 
 if __name__ == "__main__":
+    next_preload = 0
     while True:
         try:
-            preload_boards()
+            if time.monotonic() >= next_preload:
+                preload_boards()
+                next_preload = time.monotonic() + 60
             active = cycle()
         except Exception as e:
             print("Scheduler retry:", type(e).__name__, flush=True)
