@@ -83,6 +83,7 @@ def parse_resume(filename, data):
         if pdf.is_encrypted or len(pdf.pages) > 60:
             raise ValueError("Choose an unlocked PDF with at most 60 pages.")
         text = "\n".join((p.extract_text() or "") for p in pdf.pages)
+        blocks = text.splitlines()
     elif ext == ".docx" and zipfile.is_zipfile(io.BytesIO(data)):
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             entries = archive.infolist()
@@ -98,44 +99,108 @@ def parse_resume(filename, data):
             ):
                 raise ValueError("Unsupported document contents.")
         doc = Document(io.BytesIO(data))
-        text = "\n".join(
-            [p.text for p in doc.paragraphs]
-            + [c.text for t in doc.tables for row in t.rows for c in row.cells]
-        )
+        blocks = [p.text for p in doc.paragraphs] + [
+            c.text for t in doc.tables for row in t.rows for c in row.cells
+        ]
+        text = "\n".join(blocks)
     else:
         raise ValueError("File contents must match a PDF or DOCX extension.")
     if len(text) > 250000 or not text.strip():
         raise ValueError("Choose a text-based résumé under 250,000 characters.")
+    headings = {
+        "education": "education",
+        "academic qualifications": "education",
+        "employment": "employment",
+        "experience": "employment",
+        "work experience": "employment",
+        "professional experience": "employment",
+        "employment history": "employment",
+        "projects": "project",
+        "project": "project",
+        "capstone projects": "project",
+        "publications": "publication",
+        "publication": "publication",
+        "skills": "skill",
+        "skill": "skill",
+        "technical skills": "skill",
+        "certification": "certification",
+        "certifications": "certification",
+        "certificates": "certification",
+        "portfolio": "portfolio",
+        "research interests": "background",
+        "conferences and presentations": "background",
+        "leadership and service during undergraduate": "background",
+        "honors and awards": "background",
+        "awards": "background",
+        "honor societies": "background",
+        "scholarships": "background",
+        "summary": "background",
+        "professional summary": "background",
+    }
     items = []
     kind = None
-    for line in text.splitlines():
-        line = line.strip()
-        if not line:
+    label = ""
+    grouped = False
+    for block in blocks:
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        if not lines:
+            if kind == "employment":
+                grouped = False
             continue
-        header, sep, body = line.partition(":")
-        h = header.lower().strip().rstrip("s")
-        mapping = {
-            "skill": "skill",
-            "technical skill": "skill",
-            "experience": "employment",
-            "work experience": "employment",
-            "employment": "employment",
-            "education": "education",
-            "project": "project",
-            "certification": "certification",
-            "publication": "publication",
-            "portfolio": "portfolio",
-        }
-        if h in mapping:
-            kind = mapping[h]
-            if not sep or not body.strip():
+        if (
+            kind == "employment"
+            and len(lines) > 1
+            and re.search(r"\b(?:19|20)\d{2}\b", lines[1])
+        ):
+            items.append({"kind": kind, "text": "\n".join(lines)[:2000]})
+            grouped = True
+            continue
+        for line in lines:
+            header, sep, body = line.partition(":")
+            key = header.strip().casefold()
+            if key in headings:
+                kind = headings[key]
+                label = header.strip() if kind == "background" else ""
+                grouped = False
+                if not body.strip():
+                    continue
+                line = body.strip()
+            elif (
+                kind == "skill"
+                and sep
+                and key
+                in {
+                    "programming languages",
+                    "languages",
+                    "databases",
+                    "software",
+                    "tools",
+                    "frameworks",
+                    "platforms",
+                    "technologies",
+                }
+            ):
+                line = body.strip()
+            elif kind == "project" and line.endswith(":"):
+                items.append({"kind": kind, "text": line})
+                grouped = True
                 continue
-            line = body.strip()
-        if kind is None:
-            continue
-        for content in line.split(",") if kind == "skill" else [line]:
-            if content.strip():
-                items.append({"kind": kind, "text": content.strip()[:2000]})
+            elif grouped and kind in {"project", "employment"}:
+                previous = items[-1]["text"]
+                if len(previous) + len(line) < 2000:
+                    items[-1]["text"] = previous + "\n" + line
+                    continue
+            if kind is None:
+                continue
+            entries = (
+                re.split(r"[,;](?![^()]*\))", line)
+                if kind in {"skill", "certification"}
+                else [line]
+            )
+            for entry in entries:
+                if entry.strip():
+                    value = (label + ": " if label else "") + entry.strip()
+                    items.append({"kind": kind, "text": value[:2000]})
     return text, items[:250]
 
 

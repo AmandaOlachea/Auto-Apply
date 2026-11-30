@@ -61,3 +61,42 @@ def test_identity_normalization():
         normalize(j, "a")["identity"]
         == normalize({**j, "url": j["url"] + "#apply"}, "b")["identity"]
     )
+
+
+def test_academic_cv_sections_keep_roles_and_project_evidence_together():
+    _, facts = parse_resume(
+        "cv.docx",
+        docx_bytes(
+            "Sample Candidate",
+            [
+                "Publications",
+                "A sample article",
+                "Capstone Projects",
+                "Engineering Capstone:",
+                "River Monitor",
+                "Built an alerting tool.",
+                "Professional Experience",
+                "Developer\nExample Studio | 2022 – 2024",
+                "Maintained the reporting system.",
+                "Technical Skills",
+                "Databases: SQL, SQLite",
+                "Certificates: Sample A, Sample B",
+                "Research Interests",
+                "Water monitoring",
+            ],
+        ),
+    )
+    assert [f["text"] for f in facts if f["kind"] == "publication"] == [
+        "A sample article"
+    ]
+    assert [f["text"] for f in facts if f["kind"] == "project"] == [
+        "Engineering Capstone:\nRiver Monitor\nBuilt an alerting tool."
+    ]
+    assert [f["text"] for f in facts if f["kind"] == "employment"] == [
+        "Developer\nExample Studio | 2022 – 2024\nMaintained the reporting system."
+    ]
+    assert [f["text"] for f in facts if f["kind"] == "skill"] == ["SQL", "SQLite"]
+    assert [f["text"] for f in facts if f["kind"] == "certification"] == [
+        "Sample A",
+        "Sample B",
+    ]
