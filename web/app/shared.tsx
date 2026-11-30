@@ -258,7 +258,7 @@ export function Table({
           {rows.map((row, i) => (
             <tr key={i}>
               {row.map((x, j) => (
-                <td key={j}>{x}</td>
+                <td key={j}><span className="mobile-field-name" aria-hidden="true">{headers[j]}</span>{x}</td>
               ))}
             </tr>
           ))}

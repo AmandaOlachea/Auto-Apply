@@ -68,6 +68,8 @@ export function Notices() {
 export function Settings() {
   const { s, act, modal, close } = useApp();
   const [test, setTest] = useState("");
+  const [providerKind, setProviderKind] = useState(s.provider.kind);
+  const cloud = providerKind === "openai" || providerKind === "compatible";
   const [workspaceAddress, setWorkspaceAddress] = useState("");
   useEffect(() => {
     if (window.location.protocol === "https:") {
@@ -182,7 +184,7 @@ export function Settings() {
           >
             <div className="formgrid">
               <Field label="Provider">
-                <select name="kind" defaultValue={s.provider.kind}>
+                <select name="kind" value={providerKind} onChange={(e) => setProviderKind(e.target.value)}>
                   {["mock", "ollama", "openai", "compatible"].map((x) => (
                     <option key={x}>{x}</option>
                   ))}
@@ -193,8 +195,7 @@ export function Settings() {
                 "base_url",
                 "timeout",
                 "retries",
-                "monthly_budget",
-                "price_per_million",
+                ...(cloud ? ["monthly_budget", "price_per_million"] : []),
               ].map((k) => (
                 <Field
                   key={k}
@@ -208,14 +209,14 @@ export function Settings() {
                   <input name={k} defaultValue={s.provider[k]} />
                 </Field>
               ))}
-              <Field label="API key (optional)">
+              {providerKind !== "mock" && (cloud || s.provider.has_key || s.provider.base_url !== "http://ollama:11434") && <Field label="API key (optional)">
                 <input
                   name="key"
                   type="password"
                   autoComplete="new-password"
                   placeholder={s.provider.has_key ? "Key configured" : ""}
                 />
-              </Field>
+              </Field>}
             </div>
           </Form>
           <div className="toolbar">
@@ -230,8 +231,9 @@ export function Settings() {
             <small role="status">{test}</small>
           </div>
           <p>
-            {s.aiUsage.length} recorded requests · Estimated cost $
-            {s.aiUsage.reduce((n, v) => n + v.cost, 0).toFixed(4)}
+            {s.provider.kind === "ollama" && s.provider.base_url === "http://ollama:11434"
+              ? "Local model on your server · No per-token API fee"
+              : `${s.aiUsage.length} recorded requests · Estimated API cost $${s.aiUsage.reduce((n, v) => n + v.cost, 0).toFixed(4)}`}
           </p>
         </div>
       </Panel>

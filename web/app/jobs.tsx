@@ -586,8 +586,8 @@ export function Discover({ recommended = false }: { recommended?: boolean }) {
         ))}
       </div>
       {!jobs.length && (
-        <Empty title="No matching jobs">
-          Import listings or adjust the filters.
+        <Empty title={s.jobs.length ? "No matching jobs" : "No jobs imported yet"}>
+          {s.jobs.length ? "Adjust your filters or review Discover Jobs." : "In Discover Jobs, add an employer board under Discovery sources, then select Run now. For example, choose greenhouse and enter duolingo."}
         </Empty>
       )}
       {!recommended && (
