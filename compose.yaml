@@ -1,0 +1,123 @@
+name: autoapply
+x-safe: &safe
+  platform: linux/amd64
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+x-core: &core
+  <<: *safe
+  build: {context: ., target: core}
+  environment: &env
+    AUTOAPPLY_DATA: /data
+    DATABASE_PASSWORD_FILE: /run/secrets/app_db_password
+    SIMULATOR_URL: http://simulator:8792
+    ENABLE_DEMO: ${ENABLE_DEMO:-0}
+    ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-0}
+    SECURE_COOKIES: ${SECURE_COOKIES:-0}
+    AI_ALLOWED_BASES: ${AI_ALLOWED_BASES:-}
+    PERMITTED_EMPLOYERS: ${PERMITTED_EMPLOYERS:-}
+    BROWSER_TIMEOUT_MS: ${BROWSER_TIMEOUT_MS:-10000}
+  volumes: [private-data:/data]
+  secrets: [app_db_password]
+  networks: [database]
+services:
+  db:
+    image: postgres:18-bookworm
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: autoapply
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_db_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    secrets: [admin_db_password, app_db_password]
+    volumes:
+      - pg-data:/var/lib/postgresql
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d autoapply"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *core
+    restart: "no"
+    command: ["python","-m","alembic","upgrade","head"]
+    depends_on: {db: {condition: service_healthy}}
+  api:
+    <<: *core
+    environment:
+      <<: *env
+      GMAIL_CLIENT_ID: ${GMAIL_CLIENT_ID:-}
+      GMAIL_CLIENT_SECRET: ${GMAIL_CLIENT_SECRET:-}
+      GMAIL_REDIRECT_URI: ${GMAIL_REDIRECT_URI:-http://127.0.0.1:8787/api/v1/mail/callback}
+    mem_limit: ${API_MEMORY:-512m}
+    networks: [database,frontend,outbound,portal]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  web:
+    <<: *safe
+    build: ./web
+    ports: ["${AUTOAPPLY_BIND:-127.0.0.1}:${AUTOAPPLY_PORT:-8787}:3000"]
+    networks: [frontend]
+    depends_on: {api: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+  simulator:
+    <<: *safe
+    build: {context: ., target: core}
+    command: ["python","-m","uvicorn","app.portal:portal","--host","0.0.0.0","--port","8792","--no-access-log"]
+    environment: {PORTAL_DATA: /portal}
+    volumes: [receipts:/portal]
+    networks: [portal]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request;urllib.request.urlopen('http://127.0.0.1:8792/health', timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+  worker:
+    <<: *core
+    build: {context: ., target: browser}
+    init: true
+    shm_size: 256mb
+    cpus: ${WORKER_CPUS:-1.5}
+    mem_limit: ${WORKER_MEMORY:-1g}
+    networks: [database,portal]
+    depends_on: {migrate: {condition: service_completed_successfully}, simulator: {condition: service_healthy}}
+  scheduler:
+    <<: *core
+    networks: [outbound,database]
+    environment:
+      <<: *env
+      AUTOAPPLY_WORKSPACE_URL: ${AUTOAPPLY_WORKSPACE_URL:-}
+      AUTOAPPLY_CHAT_WEBHOOK: ${AUTOAPPLY_CHAT_WEBHOOK:-}
+      AUTOAPPLY_SMTP_HOST: ${AUTOAPPLY_SMTP_HOST:-}
+      AUTOAPPLY_SMTP_PORT: ${AUTOAPPLY_SMTP_PORT:-465}
+      AUTOAPPLY_SMTP_FROM: ${AUTOAPPLY_SMTP_FROM:-}
+      AUTOAPPLY_NOTIFY_TO: ${AUTOAPPLY_NOTIFY_TO:-}
+      AUTOAPPLY_SMTP_USER: ${AUTOAPPLY_SMTP_USER:-}
+      AUTOAPPLY_SMTP_PASSWORD: ${AUTOAPPLY_SMTP_PASSWORD:-}
+    command: ["python","-m","app.scheduler"]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+networks:
+  frontend: {}
+  outbound: {}
+  database: {internal: true}
+  portal: {internal: true}
+volumes:
+  pg-data: {}
+  private-data: {}
+  receipts: {}
+secrets:
+  admin_db_password: {file: ./.runtime/secrets/admin-db}
+  app_db_password: {file: ./.runtime/secrets/app-db}
+

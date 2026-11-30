@@ -1,0 +1,58 @@
+[
+  {
+    "source": "manual",
+    "listing": "https://example.invalid/opening/17",
+    "employer": "Fixture Studio",
+    "company": {
+      "form": "https://employer.invalid/jobs/17",
+      "submit": "https://employer.invalid/jobs/17/apply",
+      "confirmation": "https://employer.invalid/jobs/17/receipt",
+      "form_id": "apply",
+      "receipt_id": "reference",
+      "form_text_sha256": "a8a405ace0a412e9eea0a8a148a23599075934cdca7aff6bddc767cacc66a789",
+      "fields": {
+        "name": {
+          "from": "name",
+          "label": "Full name"
+        },
+        "email": {
+          "from": "email",
+          "label": "Email"
+        },
+        "cv": {
+          "from": "resume",
+          "label": "Resume"
+        },
+        "csrf": {
+          "from": "hidden"
+        }
+      }
+    },
+    "board": {
+      "form": "https://board.invalid/jobs/17",
+      "submit": "https://board.invalid/jobs/17/apply",
+      "confirmation": "https://board.invalid/jobs/17/receipt",
+      "form_id": "apply",
+      "receipt_id": "reference",
+      "form_text_sha256": "a8a405ace0a412e9eea0a8a148a23599075934cdca7aff6bddc767cacc66a789",
+      "fields": {
+        "name": {
+          "from": "name",
+          "label": "Full name"
+        },
+        "email": {
+          "from": "email",
+          "label": "Email"
+        },
+        "cv": {
+          "from": "resume",
+          "label": "Resume"
+        },
+        "csrf": {
+          "from": "hidden"
+        }
+      }
+    }
+  }
+]
+

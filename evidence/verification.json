@@ -1,0 +1,67 @@
+{
+  "verified_utc": "2026-11-29 15:15:56 UTC",
+  "code_checkpoint": "e6694a2",
+  "sqlite": {
+    "passed": 74,
+    "seconds": 126.73,
+    "warnings": 1
+  },
+  "postgresql_18_7": {
+    "passed": 74,
+    "seconds": 130.85,
+    "warnings": 1
+  },
+  "frontend_unit_passed": 3,
+  "next_production_build": "passed",
+  "ui_journey": [
+    "PASS: closed desktop session, independent mobile sign-in, question, approval, receipt image, history, analytics and pasted-link completion. All 14 pages and mobile layout checked.",
+    "Accessibility rules with violations: 0"
+  ],
+  "automated_accessibility": {
+    "surfaces": 15,
+    "violations": 0
+  },
+  "process_restart_and_restore": [
+    "PASS: API, browser worker and portal restart retained session, profile, resume SHA-256, timeline, verified receipt and analytics.",
+    "PASS: encrypted fresh-storage restore retained document bytes, profile, timeline, analytics and matching simulator receipt; sessions invalidated."
+  ],
+  "performance": "506 jobs; import and full rerank 0.52s; workspace read + analytics median 6.9 ms, p95 10.7 ms (20 warm database reads).",
+  "dependency_scan": {
+    "python_distributions": 42,
+    "python_advisories": 0,
+    "npm_production_advisories": 0
+  },
+  "compose_runtime": {
+    "status": "blocked",
+    "reason": "A local Linux AMD64 Docker engine is required."
+  },
+  "production_compose_config": "passed",
+  "demo_compose_config": "passed",
+  "maintenance_compose_config": "passed",
+  "original_checkpoint": "0fa7ed6",
+  "archive_hardening": {
+    "checkpoint": "ae0efc1",
+    "sqlite": "1 passed",
+    "postgresql": "1 passed",
+    "restored_employer_application": "submission uncertain",
+    "live_consent": false
+  },
+  "employer_routes": {
+    "verification": "Local HTTP fixtures, real Chromium desktop sign-in fixture, mock OAuth device server",
+    "real_employer_routes_verified": 0,
+    "external_submissions": 0,
+    "external_notifications": 0
+  },
+  "optional_employer_compose_config": "passed",
+  "prior_scan_and_performance_checkpoint": "0fa7ed6",
+  "mobile_workflow": {
+    "window_closed": true,
+    "independent_authenticated_context": true,
+    "viewport": "390 x 844",
+    "physical_handset_tested": false,
+    "external_desktop_gateway_tested": false,
+    "confirmation_image_recovery": "passed on synthetic portals",
+    "external_alerts": "mock email and Google Chat"
+  }
+}
+

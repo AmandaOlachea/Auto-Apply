@@ -1,0 +1,23 @@
+# Opt-in deployment override. Keep the base stack isolated for normal development.
+x-live-env: &live-env
+  AUTOAPPLY_ENABLE_LIVE: "1"
+  AUTOAPPLY_ROUTES_FILE: /run/autoapply/routes.json
+x-routes: &routes
+  type: bind
+  source: ./.runtime/live-routes.json
+  target: /run/autoapply/routes.json
+  read_only: true
+  bind:
+    create_host_path: false
+services:
+  api:
+    environment: *live-env
+    volumes: [*routes]
+  worker:
+    environment: *live-env
+    volumes: [*routes]
+    networks: [database, portal, outbound]
+  scheduler:
+    environment: *live-env
+    volumes: [*routes]
+

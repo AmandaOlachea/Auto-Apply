@@ -1,0 +1,8 @@
+<resources>
+    <color name="background">#101D18</color>
+    <color name="ink">#E1EFE7</color>
+    <color name="secondary">#BCD0C4</color>
+    <color name="action">#9AD7B5</color>
+    <color name="on_action">#0E3424</color>
+    <bool name="light_bars">false</bool>
+</resources>

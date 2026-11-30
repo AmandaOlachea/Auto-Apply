@@ -1,0 +1,7 @@
+services:
+  api:
+    environment:
+      ENABLE_DEMO: "1"
+      ALLOW_REGISTRATION: "1"
+      SECURE_COOKIES: "0"
+

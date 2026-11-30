@@ -1,0 +1,45 @@
+services:
+  api:
+    environment:
+      AUTOAPPLY_LOCAL_MODEL: qwen2.5:0.5b
+    networks:
+      model: {}
+  ollama:
+    image: &ollama_image ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
+    platform: linux/amd64
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+    volumes: [model-data:/root/.ollama]
+    networks: [model, model-download]
+    cpus: 2
+    mem_limit: 2g
+    healthcheck:
+      test: [CMD, ollama, list]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  model-init:
+    image: *ollama_image
+    platform: linux/amd64
+    restart: "no"
+    command: [pull, "qwen2.5:0.5b"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp, /root/.ollama]
+    networks: [model]
+    depends_on: {ollama: {condition: service_healthy}}
+networks:
+  model: {internal: true}
+  model-download: {}
+volumes:
+  model-data: {}

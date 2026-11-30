@@ -1,0 +1,14 @@
+services:
+  maintenance:
+    extends:
+      service: migrate
+      file: compose.yaml
+    profiles: [maintenance]
+    volumes:
+      - private-data:/data
+      - receipts:/portal
+      - ./.runtime/backups:/backups
+    environment:
+      PORTAL_DATA: /portal
+    command: ["python","-m","scripts.archive","--help"]
+

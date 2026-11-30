@@ -1,0 +1,8 @@
+<resources>
+    <style name="WorkspaceTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorAccent">@color/action</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_bars</item>
+    </style>
+</resources>
