@@ -133,6 +133,7 @@ export function ApplicationDetail({ id }: { id: number }) {
     };
   }, [id, a?.revision, a?.status, s.reviews.length]);
   if (!a) return <Empty title="Application unavailable" />;
+  const job = s.jobs.find((item) => item.id === a.job_id);
   const proof = s.sessions.find(
     (x) => x.application_id === id && x.stage === "submitted" && x.capture,
   );
@@ -149,6 +150,14 @@ export function ApplicationDetail({ id }: { id: number }) {
         <Badge tone="green">{pretty(a.status)}</Badge>
         <Badge>{a.live ? "Employer application" : "Local simulation"}</Badge>
       </div>
+      {job && !job.demo && !a.live && /^https:\/\//i.test(job.url || "") && (
+        <div className="stack">
+          <a className="primary" href={job.url} target="_blank" rel="noopener noreferrer">
+            Open employer application
+          </a>
+          <small>Use your prepared materials and submit on the employer site.</small>
+        </div>
+      )}
       {err && <p role="alert">{err}</p>}
       {details && (
         <>
