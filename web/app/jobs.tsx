@@ -32,11 +32,19 @@ import {
 } from "./shared";
 import { filteredJobs, pretty, queueRows } from "./model.mjs";
 
+const careers: Record<string, string> = {
+  "greenhouse:duolingo": "https://careers.duolingo.com/",
+  "greenhouse:cockroachlabs": "https://www.cockroachlabs.com/careers/",
+  "ashby:linear": "https://linear.app/careers",
+  "lever:palantir": "https://www.palantir.com/careers/",
+};
+
 export function JobDetail({ job: j }: { job: Row }) {
   const { s, act, close, go } = useApp();
   j = s.jobs.find((v) => v.id === j.id) || j;
   const d = j.details,
     m = j.match;
+  const company = (j.sources || [j.source]).map((source: string) => careers[source]).find(Boolean);
   return (
     <>
       <div className="jobhero">
@@ -52,6 +60,10 @@ export function JobDetail({ job: j }: { job: Row }) {
         <Badge tone="green">{m.score}/100 compatibility</Badge>
         <Badge>{m.confidence}% evidence coverage</Badge>
         <Badge>{pretty(m.recommendation)}</Badge>
+      </div>
+      <div className="toolbar">
+        {company && <a href={company} target="_blank" rel="noreferrer">Company careers site</a>}
+        {!j.demo && /^https:\/\//i.test(j.url || "") && <a href={j.url} target="_blank" rel="noreferrer">Original job posting</a>}
       </div>
       <p>{j.description}</p>
       <p>{m.explanation}</p>
@@ -587,7 +599,7 @@ export function Discover({ recommended = false }: { recommended?: boolean }) {
       </div>
       {!jobs.length && (
         <Empty title={s.jobs.length ? "No matching jobs" : "No jobs imported yet"}>
-          {s.jobs.length ? "Adjust your filters or review Discover Jobs." : "In Discover Jobs, add an employer board under Discovery sources, then select Run now. For example, choose greenhouse and enter duolingo."}
+          {s.jobs.length ? "Adjust your filters or review Discover Jobs." : "Your first scheduled employer boards will appear under Discovery sources. Listings arrive as each board refreshes. You can also add another employer."}
         </Empty>
       )}
       {!recommended && (

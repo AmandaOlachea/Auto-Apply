@@ -7,6 +7,24 @@ from . import db, discovery
 from .workflow import rank, lock_user
 
 
+STARTER_BOARDS = (("greenhouse", "duolingo"), ("greenhouse", "cockroachlabs"),
+                  ("ashby", "linear"), ("lever", "palantir"))
+
+
+def preload_boards():
+    with db.transaction() as c:
+        for kind, board in STARTER_BOARDS:
+            present = select(db.sources.c.user_id).where(
+                db.sources.c.kind == kind, db.sources.c.board == board)
+            owners = c.scalars(select(db.users.c.id).where(
+                db.users.c.demo == False, ~db.users.c.id.in_(present))).all()
+            for uid in sorted(owners):
+                lock_user(c, uid)
+                if not c.scalar(present.where(db.sources.c.user_id == uid)):
+                    db.insert(c, db.sources, user_id=uid, kind=kind, board=board,
+                              interval_minutes=1440, next_run=time.time(), enabled=True)
+
+
 def cycle():
     from .health import heartbeat
 
@@ -215,6 +233,7 @@ def deliver_notification():
 if __name__ == "__main__":
     while True:
         try:
+            preload_boards()
             active = cycle()
         except Exception as e:
             print("Scheduler retry:", type(e).__name__, flush=True)
