@@ -28,3 +28,12 @@ test("uncertain outcomes stay in queue", () =>
   ));
 test("accessible page hashes", () =>
   assert.equal(slug("Résumé Manager"), "resume-manager"));
+
+test("nonprofit board selection includes secondary origins and combines with search", () => {
+  const job = {title: "Data Analyst", employer: "Example", description: "", details: {skills: []}};
+  const nonprofit = {...job, sources: ["csv", "greenhouse:recidiviz"]};
+  const other = {...job, source: "greenhouse:asana"};
+  assert.deepEqual(filteredJobs([nonprofit, other], {nonprofits: true, query: "analyst"}), [nonprofit]);
+  assert.deepEqual(filteredJobs([nonprofit], {nonprofits: true, query: "nurse"}), []);
+  assert.equal(filteredJobs([nonprofit, other], {}).length, 2);
+});

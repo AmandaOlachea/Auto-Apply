@@ -8,6 +8,12 @@ from .workflow import rank, lock_user
 
 
 STARTER_BOARDS = (
+    ("greenhouse", "recidiviz"),
+    ("greenhouse", "donorschoose"),
+    ("greenhouse", "codeforamerica"),
+    ("greenhouse", "propublica"),
+    ("greenhouse", "givewell"),
+    ("greenhouse", "givedirectly"),
     ("ashby", "neon"),
     ("ashby", "mux"),
     ("greenhouse", "udemy"),

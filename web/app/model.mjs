@@ -20,6 +20,17 @@ export const slug = (name) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replaceAll(" ", "-");
+const nonprofitBoards = new Set([
+  "greenhouse:recidiviz",
+  "greenhouse:donorschoose",
+  "greenhouse:codeforamerica",
+  "greenhouse:propublica",
+  "greenhouse:givewell",
+  "greenhouse:givedirectly",
+  "greenhouse:codepath",
+  "greenhouse:khanacademy",
+]);
+
 export function filteredJobs(jobs, filters) {
   const query = (filters.query || "").toLowerCase();
   return jobs.filter((j) => {
@@ -28,6 +39,7 @@ export function filteredJobs(jobs, filters) {
       .join(" ")
       .toLowerCase();
     return (
+      (!filters.nonprofits || (j.sources || [j.source]).some(source => nonprofitBoards.has(source))) &&
       searchable.includes(query) &&
       (!filters.workplace || j.workplace === filters.workplace) &&
       (!filters.location ||

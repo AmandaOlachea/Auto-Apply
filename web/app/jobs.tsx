@@ -520,6 +520,11 @@ export function Discover({ recommended = false }: { recommended?: boolean }) {
         <button className="secondary" onClick={() => toggle(!advanced)}>
           <ListFilter size={16} /> Filters
         </button>
+        <button className={filters.nonprofits ? "primary" : "secondary"}
+          aria-pressed={Boolean(filters.nonprofits)}
+          onClick={() => set({ ...filters, nonprofits: !filters.nonprofits })}>
+          Nonprofit boards
+        </button>
         <a className="secondary" target="_blank" rel="noopener noreferrer"
           href={`https://www.indeed.com/jobs?${new URLSearchParams({ q: filters.query || "", l: filters.location || "" })}`}>
           Search Indeed <ArrowUpRight size={16} aria-hidden="true" />
