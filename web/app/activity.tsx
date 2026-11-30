@@ -171,46 +171,15 @@ export function ApplicationDetail({ id }: { id: number }) {
               </a>
             </p>
           )}
-          <details open>
-            <summary>Application materials</summary>
-            <div className="compare">
-              <div>
-                <h4>Original résumé</h4>
-                <pre>{original}</pre>
-              </div>
-              <div>
-                <h4>Tailored résumé</h4>
-                <pre>{details.resume.join("\n")}</pre>
-              </div>
-            </div>
-            <div className="toolbar">
-              <a href={api + "/applications/" + id + "/resume"}>
-                Download tailored résumé
-              </a>
-              <a href={api + "/applications/" + id + "/cover"}>
-                Download cover letter
-              </a>
-            </div>
-            <details>
-              <summary>Contact, cover letter and form answers</summary>
-              <p>
-                {details.name} · {details.email} · Résumé version{" "}
-                {details.version}
-              </p>
-              <pre>{details.cover}</pre>
-              {Object.entries(details.answers).map(([q, v]) => (
-                <p key={q}>
-                  <b>{q}</b> · {String(v)}
-                </p>
-              ))}
-            </details>
-          </details>
         </>
       )}
       {r && (
         <div className="reviewbox">
           <h3>{r.kind === "question" ? "Answer needed" : "Review required"}</h3>
           <p>{r.prompt}</p>
+          {r.kind === "approval" && !a.live && (
+            <p>This practice run stays inside AutoApply.</p>
+          )}
           {r.kind === "question" ? (
             <QuestionAnswer key={r.id} review={r} application={a} />
           ) : r.kind === "approval" ? (
@@ -255,6 +224,42 @@ export function ApplicationDetail({ id }: { id: number }) {
             </p>
           )}
         </div>
+      )}
+      {details && (
+          <details>
+            <summary>Review r�sum�, cover letter and answers</summary>
+            <div className="compare">
+              <div>
+                <h4>Original résumé</h4>
+                <pre>{original}</pre>
+              </div>
+              <div>
+                <h4>Tailored résumé</h4>
+                <pre>{details.resume.join("\n")}</pre>
+              </div>
+            </div>
+            <div className="toolbar">
+              <a href={api + "/applications/" + id + "/resume"}>
+                Download tailored résumé
+              </a>
+              <a href={api + "/applications/" + id + "/cover"}>
+                Download cover letter
+              </a>
+            </div>
+            <details>
+              <summary>Contact, cover letter and form answers</summary>
+              <p>
+                {details.name} · {details.email} · Résumé version{" "}
+                {details.version}
+              </p>
+              <pre>{details.cover}</pre>
+              {Object.entries(details.answers).map(([q, v]) => (
+                <p key={q}>
+                  <b>{q}</b> · {String(v)}
+                </p>
+              ))}
+            </details>
+          </details>
       )}
       {[
         "awaiting approval",
@@ -323,7 +328,8 @@ export function ApplicationDetail({ id }: { id: number }) {
           </button>
         ))}
       </div>
-      <h3>Application timeline</h3>
+      <details>
+        <summary>Application timeline</summary>
       <ul className="timeline">
         {s.events
           .filter((e) => e.application_id === id)
@@ -337,6 +343,7 @@ export function ApplicationDetail({ id }: { id: number }) {
             </li>
           ))}
       </ul>
+      </details>
     </div>
   );
 }
